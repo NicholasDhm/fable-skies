@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fable Skies</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#e79a7c;color:#fff;font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}[hidden]{display:none!important}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:20px;background:rgba(42,20,46,.55)}
+#menu{align-items:flex-start;text-align:left;padding-left:6vw;background:linear-gradient(90deg,rgba(42,20,46,.82),rgba(42,20,46,.45) 42%,transparent 62%)}
+h1{margin:0;font-size:clamp(52px,8vw,118px);line-height:.86;font-weight:900;letter-spacing:-.035em;color:#ffd76a}h2{margin:0;font-size:52px;font-weight:900;letter-spacing:-.02em;color:#ffd76a}p{margin:0;font-size:19px;line-height:1.45;max-width:430px}
+.row{display:flex;gap:12px;flex-wrap:wrap}button{font:inherit;cursor:pointer;border-radius:999px}button:focus-visible{outline:3px solid #fff;outline-offset:3px}.big{border:0;background:#ff7a2c;color:#2a1018;font-weight:900;font-size:21px;padding:14px 34px}.big:hover{background:#ff9450}.alt{border:2px solid #fff9;background:transparent;color:#fff;font-weight:700;font-size:18px;padding:12px 24px}.alt:hover{background:#fff2}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0;font-size:16px}dt{font-weight:800;color:#ffd76a}dd{margin:0}
+</style></head><body><canvas id="c"></canvas><canvas id="h"></canvas>
+<div class="ov" id="menu"><h1>Fable<br>Skies</h1><p>Voe, queime quatro fortes e acorde o que dorme no vulcão.</p>
+<div class="row"><button class="big" id="play">Voar</button><button class="alt" id="train">Voar com 3 cabeças</button></div>
+<dl><dt>Mouse</dt><dd>guia o voo</dd><dt>Clique</dt><dd>bolas de fogo</dd><dt>E ou botão direito</dt><dd>segure e solte: bola gigante</dd><dt>W / S</dt><dd>acelera / freia</dd><dt>A / D</dt><dd>desliza para os lados</dd><dt>Espaço</dt><dd>giro para desviar</dd><dt>Q</dt><dd>Juízo, com a barra cheia</dd><dt>Esc, M, I</dt><dd>pausa, silencia, inverte o mouse</dd></dl><div id="best"></div></div>
+<div class="ov" id="pause" hidden><h2>Pausado</h2><div class="row"><button class="big" id="resume">Continuar</button><button class="alt" id="quit">Sair para o menu</button></div></div>
+<div class="ov" id="end" hidden><h2 id="endt"></h2><p id="endd"></p><div class="row"><button class="big" id="again">Voar de novo</button><button class="alt" id="tomenu">Menu</button></div></div>
+<div class="ov" id="nogl" hidden><h2>Sem WebGL</h2><p>Ligue a aceleração de hardware do navegador e recarregue a página.</p></div>
+<script src="vendor/three.min.js"></script><script src="js/sim.js"></script><script src="js/models.js"></script><script src="js/world.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script></body></html>
