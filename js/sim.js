@@ -29,13 +29,13 @@
     for (const f of FS.FORTS) { const d = Math.hypot(x - f.x, z - f.z); if (d < 165) y += (f.y - y) * (1 - sm((d - 85) / 80)); }
     return y;
   };
-  FS.CAM = { back: 25, up: 8.5 };
-  const R0 = 1750, CEIL = 460;
+  FS.CAM = { back: 31, up: 9.5 };
+  FS.BREATH = 135; const R0 = 1750, CEIL = 460;
 
   FS.Sim = class {
     constructor(o) {
       o = o || {}; this.seed = o.seed || 1; this.t = 0; this.ev = []; this.foes = []; this.balls = []; this.shots = []; this.id = 1; this.over = null; this.kills = 0; this.spawnT = 7; this.bossT = 0; this.boss = null; this.down = 0; this.lock = null;
-      this.p = { x: 0, y: 95, z: -1330, yaw: 0, pitch: 0, roll: 0, ay: 0, ap: 0, speed: 38, vx: 0, vy: 0, vz: 38, hp: 100, maxHp: 100, heads: o.heads || 1, breath: 1, blown: false, stam: 1, cd: 0, charge: 0, juizo: o.heads === 3 ? 100 : 0, beam: 0, beamT: 0, rollT: 0, rollCd: 0, rollDir: 1, inv: 2, since: 9, fireT: 0, boost: false, side: 0, grow: 0 };
+      this.p = { x: 0, y: 95, z: -1330, yaw: 0, pitch: 0, roll: 0, ay: 0, ap: 0, speed: 0, vx: 0, vy: 0, vz: 0, hp: 100, maxHp: 100, heads: o.heads || 1, breath: 1, blown: false, stam: 1, cd: 0, charge: 0, juizo: o.heads === 3 ? 100 : 0, beam: 0, beamT: 0, rollT: 0, rollCd: 0, rollDir: 1, inv: 2, since: 9, fireT: 0, boost: false, cb: 31, cu: 16.5, grow: 0, hov: 1, turn: 0, attack: 0, dx: 0, dy: 0, dz: 0, breathing: false, brT: 0, latch: 0 };
       FS.FORTS.forEach((f, i) => {
         this.add('keep', f.x, f.y, f.z, { fort: i });
         for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8; this.add('tower', f.x + Math.cos(a) * 58, f.y, f.z + Math.sin(a) * 58, { fort: i }); }
@@ -47,13 +47,13 @@
     r(a, b) { return a + this.rng() * (b - a); }
     e(t, o) { this.ev.push(Object.assign({ t }, o)); }
     add(kind, x, y, z, o) {
-      const T = { keep: [600, 17, 16], tower: [150, 10, 16], house: [28, 8, 4], ship: [300, 17, 0], wyvern: [42, 6.5, 0], boss: [9000, 17, 0] }[kind];
+      const T = { keep: [600, 17, 16], tower: [150, 10, 16], house: [28, 8, 4], ship: [300, 17, 0], wyvern: [42, 6.5, 0], boss: [12500, 17, 0] }[kind];
       const f = Object.assign({ id: this.id++, kind, x, y: y + T[2], z, base: y, hp: T[0], maxHp: T[0], r: T[1], cd: this.r(1, 3), t: this.r(0, 9), yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, flash: 0, fort: -1 }, o); this.foes.push(f); return f;
     }
     alive(i) { return this.foes.filter((f) => !f.dead && f.fort === i && (f.kind === 'keep' || f.kind === 'tower')).length; }
 
     aim() {
-      const p = this.p, d = FS.dir(p.ay, p.ap), C = FS.CAM, ox = p.x - d.x * C.back, oy = p.y - d.y * C.back + C.up, oz = p.z - d.z * C.back;
+      const p = this.p, d = FS.dir(p.ay, p.ap), ox = p.x - d.x * p.cb, oy = p.y - d.y * p.cb + p.cu, oz = p.z - d.z * p.cb;
       let best = null, bs = 0.13;
       for (const f of this.foes) {
         if (f.enter > 0) continue; const x = f.x - ox, y = f.y - oy, z = f.z - oz, l = Math.hypot(x, y, z); if (l > 560) continue;
@@ -65,7 +65,7 @@
     }
     mouth(i) {
       const p = this.p, k = i - (p.heads - 1) / 2, d = FS.dir(p.yaw, p.pitch), rx = -Math.cos(p.yaw), rz = Math.sin(p.yaw);
-      return { x: p.x + d.x * 11 + rx * k * -3.6, y: p.y + d.y * 11 + 1.6 + (k ? 0 : 0.8), z: p.z + d.z * 11 + rz * k * -3.6 };
+      const f = 13 - p.hov * 3; return { x: p.x + d.x * f + rx * k * 4.4, y: p.y + d.y * f + 2 + p.hov * 6, z: p.z + d.z * f + rz * k * 4.4 };
     }
 
     step(q, dt) {
@@ -76,36 +76,40 @@
     }
     player(q, dt) {
       const p = this.p; p.inv -= dt; p.since += dt; p.cd -= dt; p.rollCd -= dt; p.fireT -= dt;
-      p.ay = wrap(p.ay + (q.dx || 0)); p.ap = clamp(p.ap + (q.dy || 0), -1.25, 1.2);
-      const far = Math.hypot(p.x, p.z);
-      if (far > R0) { const home = Math.atan2(-p.x, -p.z); p.ay = wrap(p.ay + wrap(home - p.ay) * Math.min(1, dt * 2.2)); if (!this.warned) { this.warned = true; this.e('edge', {}); } } else if (far < R0 - 100) this.warned = false;
-      const ey = wrap(p.ay - p.yaw), ep = p.ap - p.pitch, tr = p.boost ? 1.5 : 2.1;
-      p.yaw = wrap(p.yaw + clamp(ey * 3.6, -tr, tr) * dt); p.pitch += clamp(ep * 3.8, -1.7, 1.7) * dt;
-      p.side += ((q.right ? 1 : 0) - (q.left ? 1 : 0) - p.side) * Math.min(1, dt * 5);
-      p.roll += (clamp(-ey * 1.25 + p.side * 0.65, -1.15, 1.15) - p.roll) * Math.min(1, dt * 5);
-      p.boost = !!q.boost && p.stam > 0 && !(p.tired > 0); p.tired -= dt;
-      if (p.boost) { p.stam -= dt / 4.5; if (p.stam <= 0) p.tired = 1.2; } else p.stam = Math.min(1, p.stam + dt / 5);
-      const want = (q.brake ? 15 : p.boost ? 88 : 40) - Math.sin(p.pitch) * 20;
-      p.speed += (want - p.speed) * Math.min(1, dt * (p.boost ? 2.4 : 1.3));
-      if (q.roll && p.rollCd <= 0) { p.rollT = 0.55; p.rollCd = 1.3; p.rollDir = q.left ? -1 : q.right ? 1 : p.roll < 0 ? -1 : 1; p.inv = Math.max(p.inv, 0.6); this.e('roll', {}); }
-      let sl = p.side * 24; if (p.rollT > 0) { p.rollT -= dt; sl += p.rollDir * 62; }
-      const d = FS.dir(p.yaw, p.pitch), rx = -Math.cos(p.yaw), rz = Math.sin(p.yaw);
-      p.vx = d.x * p.speed + rx * sl; p.vy = d.y * p.speed; p.vz = d.z * p.speed + rz * sl;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      const g = Math.max(0, FS.height(p.x, p.z), FS.height(p.x + d.x * 14, p.z + d.z * 14)) + 5;
-      if (p.y < g) { p.y += (g - p.y) * Math.min(1, dt * 14); if (p.y < g - 6) p.y = g - 6; if (p.pitch < 0.1) p.pitch += dt * 2.6; if (p.ap < 0) p.ap += dt * 1.4; }
-      if (p.y > CEIL) { p.y = CEIL; if (p.ap > 0) p.ap -= dt; }
+      p.ay = wrap(p.ay + (q.dx || 0)); p.ap = clamp(p.ap + (q.dy || 0), -1.3, 1.25);
+      const fw = (q.fwd ? 1 : 0) - (q.back ? 1 : 0), st = (q.right ? 1 : 0) - (q.left ? 1 : 0), up = (q.up ? 1 : 0) - (q.down ? 1 : 0), cd = FS.dir(p.ay, fw > 0 ? p.ap : 0), rx = -Math.cos(p.ay), rz = Math.sin(p.ay);
+      let wx = cd.x * fw + rx * st, wy = cd.y * fw, wz = cd.z * fw + rz * st; const wl = Math.hypot(wx, wy, wz); if (wl > 1) { wx /= wl; wy /= wl; wz /= wl; }
+      const moving = wl > 0.1; p.attack -= dt; if (q.fire || q.breath || q.charge || p.beam > 0) p.attack = 0.7;
+      p.boost = !!q.boost && moving && p.stam > 0 && !(p.tired > 0); p.tired -= dt;
+      if (p.boost) { p.stam -= dt / 5; if (p.stam <= 0) p.tired = 1.2; } else p.stam = Math.min(1, p.stam + dt / 5);
+      const top = (p.boost ? 98 : 48) - wy * 22;
+      if (q.roll && p.rollCd <= 0) { p.rollT = 0.5; p.rollCd = 1.2; p.rollDir = st < 0 ? -1 : 1; const l = Math.hypot(wx, wy, wz); p.dx = l > 0.1 ? wx / l : rx; p.dy = l > 0.1 ? wy / l : 0; p.dz = l > 0.1 ? wz / l : rz; p.inv = Math.max(p.inv, 0.6); this.e('roll', {}); }
+      let tx = wx * top, ty = wy * top + up * 28, tz = wz * top, k = moving || up ? (p.boost ? 2.3 : 2) : 1.7;
+      if (p.rollT > 0) { p.rollT -= dt; tx = p.dx * 105; ty = p.dy * 105; tz = p.dz * 105; k = 9; }
+      const far = Math.hypot(p.x, p.z); if (far > R0) { const o = Math.min(1, (far - R0) / 120) * 130; tx -= p.x / far * o; tz -= p.z / far * o; if (!this.warned) { this.warned = true; this.e('edge', {}); } } else if (far < R0 - 100) this.warned = false;
+      k = 1 - Math.exp(-k * dt); p.vx += (tx - p.vx) * k; p.vy += (ty - p.vy) * (up && !moving ? 1 - Math.exp(-4 * dt) : k); p.vz += (tz - p.vz) * k;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const hs = Math.hypot(p.vx, p.vz); p.speed = Math.hypot(hs, p.vy);
+      const ey = p.attack > 0 ? wrap(p.ay - p.yaw) : Math.hypot(wx, wz) > 0.1 ? wrap(Math.atan2(wx, wz) - p.yaw) : 0, tr = p.attack > 0 ? 5.5 : 3;
+      const yr = clamp(ey * 5, -tr, tr); p.turn += (yr - p.turn) * Math.min(1, dt * 8); p.yaw = wrap(p.yaw + p.turn * dt);
+      p.hov += (1 - sm(hs / 34) - p.hov) * Math.min(1, dt * 4);
+      const vp = Math.atan2(p.vy, Math.max(hs, 1)) * (1 - p.hov); p.pitch += (vp + (p.attack > 0 ? p.hov * p.ap * 0.5 : 0) - p.pitch) * Math.min(1, dt * 5);
+      const side = (p.vx * -Math.cos(p.yaw) + p.vz * Math.sin(p.yaw)) / 70; p.roll += (clamp(-p.turn * 0.42 * (1 - p.hov * 0.7) + side * 0.6, -1.1, 1.1) - p.roll) * Math.min(1, dt * 5);
+      const g = Math.max(0, FS.height(p.x, p.z), FS.height(p.x + p.vx * 0.25, p.z + p.vz * 0.25)) + 6 + p.hov * 3;
+      if (p.y < g) { p.y += (g - p.y) * Math.min(1, dt * 12); if (p.y < g - 7) p.y = g - 7; if (p.vy < 0) p.vy = 0; } if (p.y > CEIL) { p.y = CEIL; p.vy = Math.min(0, p.vy); }
+      const C = FS.CAM, ce = Math.min(1, dt * 2.5), hot = p.beam > 0 || p.breathing; p.cb += (C.back + (p.boost ? 11 : 0) + (1 - p.hov) * 3 + (hot ? 4 : 0) - p.cb) * ce; p.cu += (C.up + p.hov * 7 + (hot ? 3 : 0) - p.cu) * ce;
       if (p.since > 6) p.hp = Math.min(p.maxHp, p.hp + 3 * dt);
 
       const A = this.aim(); this.aimAt = A;
       if (q.special && p.juizo >= 100 && p.beam <= 0) { p.beam = 3.2; p.juizo = 0; p.charge = 0; this.e('judge', {}); }
       if (p.beam > 0) { p.beam -= dt; p.beamT -= dt; p.fireT = 0.2; if (p.beamT <= 0) { p.beamT = 0.1; this.beams(A); } return; }
-      let using = false;
+      const aligned = Math.abs(wrap(p.ay - p.yaw)) < 1; p.latch = q.tap ? 0.6 : p.latch - dt; let using = false; p.breathing = false;
       if (q.charge && !p.blown) { if (p.charge === 0) this.e('charge', {}); p.charge = Math.min(1, p.charge + dt / 1.1); using = true; }
       else if (p.charge > 0) {
         if (p.charge > 0.25) { const c = p.charge; this.fire(A, true, c); p.breath = Math.max(0, p.breath - 0.3 * c); p.cd = 0.3; } p.charge = 0;
-      } else if (q.fire && !p.blown) {
-        using = true; if (p.cd <= 0) { p.cd = 0.24; p.breath -= 0.042; this.fire(A, false, 0); }
+      } else if (q.breath && !p.blown) {
+        using = true; if (aligned) { p.breathing = true; p.fireT = 0.2; p.breath -= dt * 0.2; p.brT -= dt; if (p.brT <= 0) { p.brT = 0.1; this.flames(A); } }
+      } else if ((q.fire || p.latch > 0) && !p.blown) {
+        using = true; p.attack = 0.7; if (p.cd <= 0 && aligned) { p.latch = 0; p.cd = 0.24; p.breath -= 0.042; this.fire(A, false, 0); }
       }
       if (p.breath <= 0) { p.breath = 0; p.blown = true; } if (!using) { p.breath = Math.min(1, p.breath + dt * 0.45); if (p.breath > 0.3) p.blown = false; }
     }
@@ -118,6 +122,11 @@
         this.balls.push({ id: this.id++, x: m.x, y: m.y, z: m.z, vx, vy, vz, r: big ? 2 + c * 3.2 : 1.35, dmg: big ? 60 + 200 * c * (0.7 + p.heads * 0.3) : 21, splash: big ? 20 + 32 * c : 11, life: 4, big, tg: A.f || null });
       }
       this.e('fire', { big });
+    }
+    flames(A) {
+      const p = this.p, m = this.mouth((p.heads - 1) / 2), l = Math.hypot(A.x - m.x, A.y - m.y, A.z - m.z) || 1, d = { x: (A.x - m.x) / l, y: (A.y - m.y) / l, z: (A.z - m.z) / l }, R = FS.BREATH;
+      for (const f of this.foes) { const x = f.x - m.x, y = f.y - m.y, z = f.z - m.z, L = Math.hypot(x, y, z) || 1; if (L - f.r > R || f.dead) continue; const u = x * d.x + y * d.y + z * d.z; if (u < -f.r) continue; if (Math.hypot(x - d.x * u, y - d.y * u, z - d.z * u) < f.r + 4 + Math.max(0, u) * 0.13) { this.hurt(f, 6 + 4.5 * p.heads); f.burn = 3; } }
+      for (let s = 8; s < R; s += 5) { const x = m.x + d.x * s, y = m.y + d.y * s, z = m.z + d.z * s, g = FS.height(x, z); if (y < Math.max(0, g)) { this.e(g > 0 ? 'scorch' : 'steam', { x, y: Math.max(0, g), z, r: 5 + s * 0.07 }); break; } }
     }
     beams(A) {
       const p = this.p, hits = new Map();
@@ -172,7 +181,7 @@
     stepFoes(dt) {
       const p = this.p;
       for (const f of this.foes) {
-        if (f.dead) continue; f.t += dt; f.flash -= dt; f.cd -= dt; const dx = p.x - f.x, dy = p.y - f.y, dz = p.z - f.z, d = Math.hypot(dx, dy, dz) || 1;
+        if (f.dead) continue; f.t += dt; f.flash -= dt; f.cd -= dt; if (f.burn > 0) { f.burn -= dt; this.hurt(f, 12 * dt); if (f.dead) continue; } const dx = p.x - f.x, dy = p.y - f.y, dz = p.z - f.z, d = Math.hypot(dx, dy, dz) || 1;
         if (f.kind === 'tower' || f.kind === 'keep') {
           f.yaw = Math.atan2(dx, dz); const R = f.kind === 'keep' ? 330 : 380;
           if (d < R && f.cd <= 0) { f.cd = this.r(2.1, 3.4) - this.down * 0.15; const y = f.y + (f.kind === 'keep' ? 14 : 13); if (f.kind === 'keep') for (const a of [-0.1, 0.1]) this.shoot(f, 105, { y, kind: 'orb', dmg: 9, fan: a, r: 2.2 }); else this.shoot(f, 150, { y, kind: 'bolt', dmg: 8 }); this.e('shot', { x: f.x, y, z: f.z }); }

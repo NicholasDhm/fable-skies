@@ -9,7 +9,7 @@ for (let seed = a; seed <= z; seed++) {
     if (nd < 60 && away <= 0) away = 2.6; away -= 1 / 60; jit += (s.rng() - 0.5) * 0.003 - jit * 0.02;
     let ty = 0, tp = 0; if (n) { ty = Math.atan2(n.x - p.x, n.z - p.z); tp = Math.atan2(n.y - p.y - 6, Math.hypot(n.x - p.x, n.z - p.z)); } if (away > 0) { ty += 2.4; tp = 0.35; }
     const c = (v) => FS.clamp(v, -0.05, 0.05), risk = s.shots.some((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 32);
-    s.step({ dx: c(FS.wrap(ty - p.ay)) + jit, dy: c(tp - p.ap), fire: nd < 420, special: nd < 300 && n.kind !== 'wyvern', boost: nd > 500, roll: risk && s.rng() < 0.08, left: Math.sin(s.t) > 0.5, right: Math.sin(s.t) < -0.5 }, 1 / 60);
+    s.step({ dx: c(FS.wrap(ty - p.ay)) + jit, dy: c(tp - p.ap), fire: nd < 420, special: nd < 300 && n.kind !== 'wyvern', fwd: nd > 170 || away > 0, breath: nd < 110, boost: nd > 500, roll: risk && s.rng() < 0.08, left: Math.sin(s.t) > 0.3, right: Math.sin(s.t) < -0.3, up: p.y < 70 }, 1 / 60);
     for (const e of s.ev) if (e.t === 'fort' || e.t === 'boss') marks.push(`${e.t}@${Math.round(s.t)}s`); s.ev.length = 0;
     if (![p.x, p.y, p.z, p.hp, p.yaw, p.pitch].every(Number.isFinite)) { console.log('NaN state'); bad++; break; }
   }

@@ -21,8 +21,8 @@
   };
   const hz = (n) => 440 * Math.pow(2, (n - 69) / 12), RT = [45, 45, 41, 43, 45, 48, 41, 40], ML = [0, 7, 12, 14, 15, 14, 12, 7];
   A.frame = function (sim, live) {
-    if (!c) return; const p = sim.p, sp = live ? p.speed : 25; wind.gain.setTargetAtTime(Math.min(0.32, sp / 260), c.currentTime, 0.2); windF.frequency.setTargetAtTime(250 + sp * 9, c.currentTime, 0.2); beam.gain.setTargetAtTime(live && p.beam > 0 ? 0.8 : 0, c.currentTime, 0.08);
-    if (next < c.currentTime - 0.5) next = c.currentTime + 0.05; const d = sim.boss ? 0.13 : 0.17;
+    if (!c) return; const p = sim.p, sp = live ? p.speed : 25; wind.gain.setTargetAtTime(Math.min(0.32, sp / 260), c.currentTime, 0.2); windF.frequency.setTargetAtTime(250 + sp * 9, c.currentTime, 0.2); beam.gain.setTargetAtTime(live && p.beam > 0 ? 0.8 : live && p.breathing ? 0.55 : 0, c.currentTime, 0.08);
+    if (live && p.hov > 0.4 && c.currentTime - (last.wing || 0) > 1.05) { last.wing = c.currentTime; hiss(420, 90, 0.42, 0.55 * p.hov); } if (next < c.currentTime - 0.5) next = c.currentTime + 0.05; const d = sim.boss ? 0.13 : 0.17;
     while (next < c.currentTime + 0.15) { const s = step % 16, r = RT[(step >> 4) % 8]; if (s === 0 || s === 6 || s === 10) tone(105, 36, 0.28, 0.9, 'sine', mus, next); if (s % 8 === 4) hiss(1600, 300, 0.2, 0.4, mus, next); if (sim.boss && s % 2 === 0) tone(hz(r - 12), hz(r - 12), 0.12, 0.4, 'sawtooth', mus, next); if (s === 0) for (const k of [0, 7, 12, 15]) tone(hz(r + 12 + k), hz(r + 12 + k), d * 16, 0.08, 'sawtooth', mus, next); if (s % 2 === 0) { const n = r + 24 + ML[(s >> 1) + 0]; tone(hz(n), hz(n), 0.4, 0.13, 'triangle', mus, next); } next += d; step++; }
   };
 })();
